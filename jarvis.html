@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JARVIS</title>
+<style>
+:root{--bg:#05080d;--glass:rgba(94,231,255,.06);--line:rgba(94,231,255,.22);--arc:#5ee7ff;--gold:#f5b83d;--tx:#d8f3fa;--mut:#6f8d96;--red:#ff5d6c}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(circle at 70% 10%,#0a2230,transparent 55%),var(--bg);color:var(--tx);font:15px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;min-height:100vh}
+nav{width:200px;padding:20px 12px;border-right:1px solid var(--line);background:var(--glass);backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+nav h1{font-size:20px;letter-spacing:.4em;color:var(--arc);padding:0 10px 18px}
+nav button{background:none;border:1px solid transparent;color:var(--mut);text-align:left;padding:10px 12px;border-radius:10px;cursor:pointer;font:inherit}
+nav button.on,nav button:hover{color:var(--arc);border-color:var(--line);background:var(--glass)}
+main{flex:1;padding:24px;max-width:960px}
+section{display:none}section.on{display:block}
+h2{font-weight:500;letter-spacing:.12em;color:var(--arc);margin-bottom:14px}
+.g{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(14px);margin-bottom:14px}
+input,textarea,select{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--tx);padding:9px 11px;border-radius:9px;font:inherit}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.b{background:rgba(94,231,255,.12);border:1px solid var(--arc);color:var(--arc);padding:8px 14px;border-radius:9px;cursor:pointer;font:inherit}
+.b:hover{background:rgba(94,231,255,.25)}.b.gold{border-color:var(--gold);color:var(--gold);background:rgba(245,184,61,.1)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>input{flex:1;min-width:140px}
+.item{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border:0}.item small{color:var(--mut)}.done .t{text-decoration:line-through;color:var(--mut)}
+.pri-high{color:var(--red)}.pri-med{color:var(--gold)}.pri-low{color:var(--arc)}
+.hud{width:170px;height:170px;margin:6px auto 16px;position:relative}
+.hud i{position:absolute;inset:0;border-radius:50%;border:2px dashed var(--arc);animation:sp 18s linear infinite}
+.hud i+i{inset:18px;border:2px solid var(--gold);border-top-color:transparent;border-bottom-color:transparent;animation-duration:7s;animation-direction:reverse}
+.hud i+i+i{inset:44px;border:2px solid var(--arc);border-left-color:transparent;animation-duration:4s}
+.hud b{position:absolute;inset:68px;border-radius:50%;background:var(--arc);box-shadow:0 0 28px var(--arc);opacity:.35;transition:.3s}
+.hud.live b{opacity:1;animation:pu 1.2s ease-in-out infinite}.hud.muted b{background:var(--red);box-shadow:0 0 20px var(--red)}
+@keyframes sp{to{transform:rotate(360deg)}}@keyframes pu{50%{transform:scale(1.35)}}
+#hist{max-height:300px;overflow:auto}#hist div{padding:5px 0;border-bottom:1px solid var(--line)}#hist .j{color:var(--gold)}
+#stat{color:var(--mut);margin-bottom:10px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.grid .g{text-align:center;margin:0}.grid strong{display:block;font-size:30px;color:var(--gold);font-weight:400}
+@media(max-width:700px){body{flex-direction:column}nav{width:100%;height:auto;flex-direction:row;overflow-x:auto;position:static;padding:10px}nav h1{display:none}main{padding:14px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<nav>
+<h1>JARVIS</h1>
+<button class="on" data-s="home">Home</button><button data-s="memory">Memory</button><button data-s="tasks">Tasks</button><button data-s="voice">Voice console</button><button data-s="settings">Settings</button>
+</nav>
+<main>
+<section id="home" class="on">
+<div class="hud" id="hud"><i></i><i></i><i></i><b></b></div>
+<div class="g"><div id="stat">Offline. Sign in to connect Google Drive.</div>
+<div class="row"><button class="b gold" id="signin">Sign in with Google</button><button class="b" id="mic">Start listening</button></div></div>
+<div class="grid"><div class="g"><strong id="nN">0</strong>notes</div><div class="g"><strong id="nT">0</strong>open tasks</div><div class="g"><strong id="nC">0</strong>commands</div></div>
+</section>
+
+<section id="memory">
+<h2>Memory</h2>
+<div class="g"><div class="row"><input id="ns" placeholder="Search notes"></div></div>
+<div class="g"><input id="nt" placeholder="Note title" style="margin-bottom:8px"><textarea id="nb" rows="3" placeholder="Note text"></textarea>
+<div class="row" style="margin-top:8px"><button class="b" id="nsave">Save note</button><button class="b" id="ncancel" hidden>Cancel edit</button></div></div>
+<div class="g" id="nlist"></div>
+</section>
+
+<section id="tasks">
+<h2>Tasks</h2>
+<div class="g row"><input id="tt" placeholder="New task"><select id="tp" style="width:auto"><option value="high">High</option><option value="med" selected>Medium</option><option value="low">Low</option></select><button class="b" id="tadd">Add task</button></div>
+<div class="g" id="tlist"></div>
+</section>
+
+<section id="voice">
+<h2>Voice console</h2>
+<div class="g"><div class="row"><button class="b" id="mic2">Start listening</button><button class="b" id="ptt">Hold to talk</button><button class="b" id="mute">Mute Jarvis</button></div>
+<p id="heard" style="margin-top:10px;color:var(--mut)">Say "Jarvis, add note blockchain idea".</p></div>
+<div class="g"><div class="row"><input id="cmd" placeholder="Or type a command"><button class="b" id="run">Run</button></div></div>
+<div class="g"><div id="hist"></div></div>
+<div class="g"><small style="color:var(--mut)">Commands: add note &lt;text&gt; · show notes · search notes &lt;word&gt; · delete note &lt;n&gt; · add task &lt;text&gt; · show tasks · complete task &lt;n&gt; · delete task &lt;n&gt; · priority task &lt;n&gt; high|medium|low</small></div>
+</section>
+
+<section id="settings">
+<h2>Settings</h2>
+<div class="g"><label>Google OAuth client ID</label><input id="cid" placeholder="xxxx.apps.googleusercontent.com" style="margin:6px 0 8px"><div class="row"><button class="b" id="csave">Save client ID</button></div>
+<p style="color:var(--mut);margin-top:8px">Create a Web OAuth client in Google Cloud, enable the Drive API, and add this page's origin as an authorized JavaScript origin. Jarvis requests the drive.file scope only.</p></div>
+<div class="g"><label><input type="checkbox" id="speak" style="width:auto"> Spoken responses</label><br><label><input type="checkbox" id="auto" style="width:auto"> Start listening after sign-in</label></div>
+<div class="g"><button class="b" id="reload">Reload from Drive</button> <button class="b" id="signout">Sign out</button></div>
+</section>
+</main>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const FILE="jarvis_data.json",SCOPE="https://www.googleapis.com/auth/drive.file";
+let D={notes:[],tasks:[],research:[],settings:{speak:true,auto:false},conversations:[]};
+let tok=null,fid=null,tc=null,editId=null,timer=null,rec=null,listening=false,muted=false,ptt=false;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const status=t=>$("#stat").textContent=t;
+
+/* ---------- navigation ---------- */
+$$("nav button").forEach(b=>b.onclick=()=>{$$("nav button,section").forEach(e=>e.classList.remove("on"));b.classList.add("on");$("#"+b.dataset.s).classList.add("on")});
+
+/* ---------- Drive memory ---------- */
+async function api(url,opt={}){
+  if(!tok)throw new Error("Not signed in");
+  const r=await fetch(url,{...opt,headers:{Authorization:"Bearer "+tok,...(opt.headers||{})}});
+  if(!r.ok)throw new Error("Drive error "+r.status);
+  return r;
+}
+async function loadMemory(){
+  const q=encodeURIComponent(`name='${FILE}' and trashed=false`);
+  const l=await(await api(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)`)).json();
+  if(l.files.length){fid=l.files[0].id;const d=await(await api(`https://www.googleapis.com/drive/v3/files/${fid}?alt=media`)).json();D={...D,...d}}
+  else await saveNow();
+  render();
+}
+async function saveNow(){
+  if(!tok)return;
+  const body=JSON.stringify(D);
+  if(fid){await api(`https://www.googleapis.com/upload/drive/v3/files/${fid}?uploadType=media`,{method:"PATCH",headers:{"Content-Type":"application/json"},body});return}
+  const bd="jv"+uid(),meta=JSON.stringify({name:FILE,mimeType:"application/json"});
+  const mp=`--${bd}\r\nContent-Type: application/json\r\n\r\n${meta}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${bd}--`;
+  const r=await(await api("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+bd},body:mp})).json();
+  fid=r.id;
+}
+function saveMemory(){render();clearTimeout(timer);timer=setTimeout(()=>saveNow().catch(e=>status(e.message)),600)}
+function editMemory(col,id,patch){const o=D[col].find(x=>x.id===id);if(o){Object.assign(o,patch);saveMemory()}return o}
+function deleteMemory(col,id){D[col]=D[col].filter(x=>x.id!==id);saveMemory()}
+
+/* ---------- auth ---------- */
+function connect(){
+  const cid=localStorage.getItem("jarvis_cid");
+  if(!cid)return status("Add your Google client ID in Settings first.");
+  if(!window.google)return status("Google sign-in is still loading. Try again.");
+  tc=tc||google.accounts.oauth2.initTokenClient({client_id:cid,scope:SCOPE,callback:async r=>{
+    if(r.error)return status("Sign-in failed: "+r.error);
+    tok=r.access_token;status("Connected to Google Drive. Loading memory…");
+    try{await loadMemory();status("Memory loaded from Drive.");$("#signin").textContent="Connected";say("Systems online. Memory loaded.");if(D.settings.auto)listen()}catch(e){status(e.message)}
+  }});
+  tc.requestAccessToken();
+}
+$("#signin").onclick=connect;
+$("#signout").onclick=()=>{if(tok)google.accounts.oauth2.revoke(tok);tok=null;fid=null;tc=null;$("#signin").textContent="Sign in with Google";status("Signed out.")};
+$("#reload").onclick=()=>loadMemory().then(()=>status("Reloaded.")).catch(e=>status(e.message));
+$("#csave").onclick=()=>{localStorage.setItem("jarvis_cid",$("#cid").value.trim());tc=null;status("Client ID saved.")};
+$("#cid").value=localStorage.getItem("jarvis_cid")||"";
+
+/* ---------- notes ---------- */
+function addNote(title,text){D.notes.unshift({id:uid(),title:title||text.slice(0,40),text,at:new Date().toISOString()});saveMemory()}
+$("#nsave").onclick=()=>{
+  const t=$("#nt").value.trim(),b=$("#nb").value.trim();if(!t&&!b)return;
+  editId?editMemory("notes",editId,{title:t,text:b}):addNote(t,b);
+  editId=null;$("#nt").value=$("#nb").value="";$("#ncancel").hidden=true;
+};
+$("#ncancel").onclick=()=>{editId=null;$("#nt").value=$("#nb").value="";$("#ncancel").hidden=true};
+$("#ns").oninput=render;
+function renderNotes(){
+  const q=$("#ns").value.toLowerCase();
+  const l=D.notes.filter(n=>(n.title+n.text).toLowerCase().includes(q));
+  $("#nlist").innerHTML=l.length?l.map(n=>`<div class="item"><div><b>${esc(n.title)}</b><br>${esc(n.text)}<br><small>${new Date(n.at).toLocaleString()}</small></div><div class="row"><button class="b" data-e="${n.id}">Edit</button><button class="b" data-d="${n.id}">Delete</button></div></div>`).join(""):"<small>No notes yet. Write one above, or say \"Jarvis, add note…\".</small>";
+  $$("#nlist [data-e]").forEach(b=>b.onclick=()=>{const n=D.notes.find(x=>x.id===b.dataset.e);editId=n.id;$("#nt").value=n.title;$("#nb").value=n.text;$("#ncancel").hidden=false;scrollTo(0,0)});
+  $$("#nlist [data-d]").forEach(b=>b.onclick=()=>deleteMemory("notes",b.dataset.d));
+}
+
+/* ---------- tasks ---------- */
+const PR={high:0,med:1,low:2},PL={high:"High",med:"Medium",low:"Low"};
+function addTask(text,p="med"){D.tasks.push({id:uid(),text,done:false,priority:p});saveMemory()}
+$("#tadd").onclick=()=>{const v=$("#tt").value.trim();if(v){addTask(v,$("#tp").value);$("#tt").value=""}};
+function sortedTasks(){return[...D.tasks].sort((a,b)=>a.done-b.done||PR[a.priority]-PR[b.priority])}
+function renderTasks(){
+  $("#tlist").innerHTML=D.tasks.length?sortedTasks().map(t=>`<div class="item ${t.done?"done":""}"><div><span class="t">${esc(t.text)}</span><br><small class="pri-${t.priority}">${PL[t.priority]} priority</small></div><div class="row"><select data-p="${t.id}" style="width:auto">${Object.keys(PL).map(k=>`<option value="${k}" ${k===t.priority?"selected":""}>${PL[k]}</option>`).join("")}</select><button class="b" data-c="${t.id}">${t.done?"Reopen":"Complete"}</button><button class="b" data-d="${t.id}">Delete</button></div></div>`).join(""):"<small>No tasks. Add one above.</small>";
+  $$("#tlist [data-c]").forEach(b=>b.onclick=()=>{const t=D.tasks.find(x=>x.id===b.dataset.c);editMemory("tasks",t.id,{done:!t.done})});
+  $$("#tlist [data-d]").forEach(b=>b.onclick=()=>deleteMemory("tasks",b.dataset.d));
+  $$("#tlist [data-p]").forEach(s=>s.onchange=()=>editMemory("tasks",s.dataset.p,{priority:s.value}));
+}
+
+function render(){
+  renderNotes();renderTasks();
+  $("#nN").textContent=D.notes.length;$("#nT").textContent=D.tasks.filter(t=>!t.done).length;$("#nC").textContent=D.conversations.length;
+  $("#speak").checked=D.settings.speak;$("#auto").checked=D.settings.auto;
+  $("#hist").innerHTML=D.conversations.slice(-30).map(c=>`<div><span>${esc(c.you)}</span><br><span class="j">${esc(c.jarvis)}</span></div>`).join("");
+  $("#hist").scrollTop=1e6;
+}
+$("#speak").onchange=e=>{D.settings.speak=e.target.checked;saveMemory()};
+$("#auto").onchange=e=>{D.settings.auto=e.target.checked;saveMemory()};
+
+/* ---------- voice out ---------- */
+function say(t){
+  if(!D.settings.speak||muted||!("speechSynthesis" in window))return;
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.02;u.pitch=.9;
+  const v=speechSynthesis.getVoices().find(v=>/en-GB/.test(v.lang)&&/male|daniel|george/i.test(v.name))||speechSynthesis.getVoices().find(v=>/en-GB/.test(v.lang));
+  if(v)u.voice=v;speechSynthesis.speak(u);
+}
+$("#mute").onclick=()=>{muted=!muted;speechSynthesis.cancel();$("#mute").textContent=muted?"Unmute Jarvis":"Mute Jarvis";$("#hud").classList.toggle("muted",muted)};
+
+/* ---------- commands ---------- */
+const num=s=>parseInt(s,10)-1;
+function handle(raw){
+  const c=raw.trim().replace(/^[,.\s]+/,"").replace(/[.!]+$/,""),l=c.toLowerCase();let m,r;
+  if(m=l.match(/^(?:add|save|create|take)\s+(?:a\s+)?note\s*(?:that\s+)?(.+)/)){const t=c.slice(c.length-m[1].length);addNote("",t);r="I have saved your note."}
+  else if(/^(?:show|list|read)\s+(?:my\s+)?notes?$/.test(l)){r=D.notes.length?"You have "+D.notes.length+" notes. "+D.notes.slice(0,5).map((n,i)=>`${i+1}: ${n.title}`).join(". "):"You have no notes."}
+  else if(m=l.match(/^(?:search|find)\s+notes?\s+(?:for\s+)?(.+)/)){const h=D.notes.filter(n=>(n.title+n.text).toLowerCase().includes(m[1]));$("#ns").value=m[1];r=h.length?`Found ${h.length}. `+h.slice(0,3).map(n=>n.title).join(". "):"No notes match "+m[1]+"."}
+  else if(m=l.match(/^delete\s+note\s+(\d+)/)){const n=D.notes[num(m[1])];if(n){deleteMemory("notes",n.id);r="Note deleted."}else r="I can't find that note."}
+  else if(m=l.match(/^(?:add|create)\s+(?:a\s+)?task\s*(?:to\s+)?(.+)/)){addTask(c.slice(c.length-m[1].length));r="Task added."}
+  else if(/^(?:show|list|read)\s+(?:my\s+)?tasks?$/.test(l)){const o=sortedTasks().filter(t=>!t.done);r=o.length?`You have ${o.length} open tasks. `+o.slice(0,5).map((t,i)=>`${i+1}: ${t.text}, ${PL[t.priority]}`).join(". "):"No open tasks."}
+  else if(m=l.match(/^complete\s+task\s+(\d+)/)){const t=sortedTasks()[num(m[1])];if(t){editMemory("tasks",t.id,{done:true});r="Task completed."}else r="I can't find that task."}
+  else if(m=l.match(/^delete\s+task\s+(\d+)/)){const t=sortedTasks()[num(m[1])];if(t){deleteMemory("tasks",t.id);r="Task deleted."}else r="I can't find that task."}
+  else if(m=l.match(/^(?:set\s+)?priority\s+(?:of\s+)?task\s+(\d+)\s+(?:to\s+)?(high|medium|low)/)){const t=sortedTasks()[num(m[1])];if(t){editMemory("tasks",t.id,{priority:m[2]==="medium"?"med":m[2]});r="Priority set to "+m[2]+"."}else r="I can't find that task."}
+  else r="I didn't catch a command in that.";
+  D.conversations.push({you:raw,jarvis:r,at:new Date().toISOString()});if(D.conversations.length>200)D.conversations.shift();
+  saveMemory();say(r);
+}
+$("#run").onclick=()=>{const v=$("#cmd").value;if(v.trim()){handle(v);$("#cmd").value=""}};
+$("#cmd").onkeydown=e=>{if(e.key==="Enter")$("#run").click()};
+
+/* ---------- voice in ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function mkRec(cont){
+  const r=new SR();r.continuous=cont;r.interimResults=false;r.lang="en-GB";
+  r.onresult=e=>{
+    const t=e.results[e.results.length-1][0].transcript.trim();$("#heard").textContent="Heard: "+t;
+    if(ptt){handle(t);return}
+    const i=t.toLowerCase().lastIndexOf("jarvis");
+    if(i>=0){const cmd=t.slice(i+6);cmd.trim()?handle(cmd):say("Yes?")}
+  };
+  r.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){listening=false;ui();status("Microphone blocked. Allow mic access for this page.")}};
+  return r;
+}
+function ui(){
+  const t=listening?"Stop listening":"Start listening";$("#mic").textContent=$("#mic2").textContent=t;
+  $("#hud").classList.toggle("live",listening);
+}
+function listen(){
+  if(!SR)return status("Speech recognition isn't supported here. Use Chrome or Edge.");
+  if(listening){listening=false;rec&&rec.stop();ui();return}
+  listening=true;ptt=false;rec=mkRec(true);rec.onend=()=>{if(listening&&!ptt)try{rec.start()}catch(e){}};rec.start();ui();
+}
+$("#mic").onclick=$("#mic2").onclick=listen;
+const pb=$("#ptt");
+function pttStart(e){e.preventDefault();if(!SR)return status("Speech recognition isn't supported here.");if(listening){listening=false;rec&&rec.stop();ui()}ptt=true;rec=mkRec(false);rec.start();pb.textContent="Listening…"}
+function pttEnd(){if(ptt&&rec)rec.stop();pb.textContent="Hold to talk";setTimeout(()=>ptt=false,1500)}
+pb.onmousedown=pb.ontouchstart=pttStart;pb.onmouseup=pb.onmouseleave=pb.ontouchend=pttEnd;
+
+render();
+</script>
+</body>
+</html>
