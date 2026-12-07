@@ -34,6 +34,7 @@ input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--gold);ou
 #hist{max-height:300px;overflow:auto}#hist div{padding:5px 0;border-bottom:1px solid var(--line)}#hist .j{color:var(--gold)}
 #stat{color:var(--mut);margin-bottom:10px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .grid .g{text-align:center;margin:0}.grid strong{display:block;font-size:30px;color:var(--gold);font-weight:400}
+#alert{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9;display:none;border-color:var(--gold);background:rgba(5,8,13,.94);max-width:92%;text-align:center}
 @media(max-width:700px){body{flex-direction:column}nav{width:100%;height:auto;flex-direction:row;overflow-x:auto;position:static;padding:10px}nav h1{display:none}main{padding:14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -41,14 +42,14 @@ input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--gold);ou
 <body>
 <nav>
 <h1>JARVIS</h1>
-<button class="on" data-s="home">Home</button><button data-s="memory">Memory</button><button data-s="tasks">Tasks</button><button data-s="voice">Voice console</button><button data-s="settings">Settings</button>
+<button class="on" data-s="home">Home</button><button data-s="memory">Memory</button><button data-s="tasks">Tasks</button><button data-s="reminders">Reminders</button><button data-s="voice">Voice console</button><button data-s="settings">Settings</button>
 </nav>
 <main>
 <section id="home" class="on">
 <div class="hud" id="hud"><i></i><i></i><i></i><b></b></div>
 <div class="g"><div id="stat">Offline. Sign in to connect Google Drive.</div>
 <div class="row"><button class="b gold" id="signin">Sign in with Google</button><button class="b" id="mic">Start listening</button></div></div>
-<div class="grid"><div class="g"><strong id="nN">0</strong>notes</div><div class="g"><strong id="nT">0</strong>open tasks</div><div class="g"><strong id="nC">0</strong>commands</div></div>
+<div class="grid"><div class="g"><strong id="nN">0</strong>notes</div><div class="g"><strong id="nT">0</strong>open tasks</div><div class="g"><strong id="nR">0</strong>reminders</div><div class="g"><strong id="nC">0</strong>commands</div></div>
 </section>
 
 <section id="memory">
@@ -65,31 +66,39 @@ input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--gold);ou
 <div class="g" id="tlist"></div>
 </section>
 
+<section id="reminders">
+<h2>Reminders</h2>
+<div class="g"><input id="rt" placeholder="Remind me to…" style="margin-bottom:8px"><div class="row"><input id="rw" type="datetime-local"><button class="b" id="radd">Add reminder</button></div><div class="row" style="margin-top:8px"><button class="b" id="rperm">Allow notifications</button></div>
+<p style="color:var(--mut);margin-top:8px">Or say: "Jarvis, remind me to study in 10 minutes" or "remind me to call Tino at 6 pm".</p></div>
+<div class="g" id="rlist"></div>
+</section>
+
 <section id="voice">
 <h2>Voice console</h2>
 <div class="g"><div class="row"><button class="b" id="mic2">Start listening</button><button class="b" id="ptt">Hold to talk</button><button class="b" id="mute">Mute Jarvis</button></div>
 <p id="heard" style="margin-top:10px;color:var(--mut)">Say "Jarvis, add note blockchain idea".</p></div>
 <div class="g"><div class="row"><input id="cmd" placeholder="Or type a command"><button class="b" id="run">Run</button></div></div>
 <div class="g"><div id="hist"></div></div>
-<div class="g"><small style="color:var(--mut)">Commands: add note &lt;text&gt; · show notes · search notes &lt;word&gt; · delete note &lt;n&gt; · add task &lt;text&gt; · show tasks · complete task &lt;n&gt; · delete task &lt;n&gt; · priority task &lt;n&gt; high|medium|low</small></div>
+<div class="g"><small style="color:var(--mut)">Commands: add note &lt;text&gt; · show notes · search notes &lt;word&gt; · delete note &lt;n&gt; · add task &lt;text&gt; · show tasks · complete task &lt;n&gt; · delete task &lt;n&gt; · priority task &lt;n&gt; high|medium|low · remind me to &lt;text&gt; in 10 minutes / at 6 pm · show reminders · delete reminder &lt;n&gt;</small></div>
 </section>
 
 <section id="settings">
 <h2>Settings</h2>
 <div class="g"><label>Google OAuth client ID</label><input id="cid" placeholder="xxxx.apps.googleusercontent.com" style="margin:6px 0 8px"><div class="row"><button class="b" id="csave">Save client ID</button></div>
 <p style="color:var(--mut);margin-top:8px">Create a Web OAuth client in Google Cloud, enable the Drive API, and add this page's origin as an authorized JavaScript origin. Jarvis requests the drive.file scope only.</p></div>
-<div class="g"><label><input type="checkbox" id="speak" style="width:auto"> Spoken responses</label><br><label><input type="checkbox" id="auto" style="width:auto"> Start listening after sign-in</label></div>
+<div class="g"><label><input type="checkbox" id="speak" style="width:auto"> Spoken responses</label><br><label><input type="checkbox" id="auto" style="width:auto"> Start listening after sign-in</label><br><label><input type="checkbox" id="wake" style="width:auto"> Keep screen on while Jarvis is open</label></div>
 <div class="g"><label>Voice accent</label><select id="lang" style="margin-top:6px"><option value="en-ZA">English (South Africa)</option><option value="en-GB">English (UK)</option><option value="en-US">English (US)</option><option value="en-KE">English (Kenya)</option><option value="en-NG">English (Nigeria)</option></select><p style="color:var(--mut);margin-top:8px">Try each one and keep the one that hears you best. Speak the commands in English.</p></div>
 <div class="g"><button class="b" id="reload">Reload from Drive</button> <button class="b" id="signout">Sign out</button></div>
 </section>
 </main>
 
+<div id="alert" class="g" role="alert"><b id="atxt"></b><br><button class="b gold" id="adis" style="margin-top:8px">Dismiss</button></div>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const FILE="jarvis_data.json",SCOPE="https://www.googleapis.com/auth/drive.file";
-let D={notes:[],tasks:[],research:[],settings:{speak:true,auto:false,lang:"en-ZA"},conversations:[]};
+let D={notes:[],tasks:[],research:[],reminders:[],settings:{speak:true,auto:false,lang:"en-ZA"},conversations:[]};
 let tok=null,fid=null,tc=null,editId=null,timer=null,rec=null,speaking=false,listening=false,muted=false,ptt=false;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -110,7 +119,7 @@ async function loadMemory(){
   const l=await(await api(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)`)).json();
   if(l.files.length){fid=l.files[0].id;const d=await(await api(`https://www.googleapis.com/drive/v3/files/${fid}?alt=media`)).json();D={...D,...d}}
   else await saveNow();
-  render();
+  render();if(D.settings.wake)setWake(true);
 }
 async function saveNow(){
   if(!tok)return;
@@ -173,7 +182,7 @@ function renderTasks(){
 }
 
 function render(){
-  renderNotes();renderTasks();
+  renderNotes();renderTasks();renderReminders();$("#nR").textContent=D.reminders.filter(x=>!x.done).length;$("#wake").checked=!!D.settings.wake;
   $("#nN").textContent=D.notes.length;$("#nT").textContent=D.tasks.filter(t=>!t.done).length;$("#nC").textContent=D.conversations.length;
   $("#speak").checked=D.settings.speak;$("#auto").checked=D.settings.auto;$("#lang").value=D.settings.lang||"en-ZA";
   $("#hist").innerHTML=D.conversations.slice(-30).map(c=>`<div><span>${esc(c.you)}</span><br><span class="j">${esc(c.jarvis)}</span></div>`).join("");
@@ -209,7 +218,10 @@ const R={
 };
 function handle(raw){
   const c=raw.trim().replace(/^[,.\s]+/,"").replace(/[.!?]+$/,"");let m,r;
-  if(m=c.match(R.addNote)){addNote("",m[1].trim());r="I have saved your note."}
+  if(m=c.match(/^(?:please\s+)?(?:remind me|set (?:a )?reminder|reminder)\s*(?:to\s+|about\s+|that\s+)?(.+)$/i)){const w=parseWhen(m[1]);if(!w)r="When should I remind you? Say, for example, remind me to study in 10 minutes.";else{addReminder(w.rest||"Reminder",w.d);r="Reminder set for "+fmt(w.d)+"."}}
+  else if(/^(?:show|list|read|what are)\s+(?:my\s+|all\s+)*reminders?$/i.test(c)){const l=sortedRem().filter(x=>!x.done);r=l.length?`You have ${l.length} reminders. `+l.slice(0,5).map((x,i)=>`${i+1}: ${x.text}, ${fmt(new Date(x.at))}`).join(". "):"You have no upcoming reminders."}
+  else if(m=c.match(new RegExp(PRE+"(?:delete|remove|cancel)\\s+reminder\\s+(?:number\\s+)?"+NU,"i"))){const x=sortedRem()[num(m[1])];if(x){deleteMemory("reminders",x.id);r="Reminder deleted."}else r="I can't find that reminder."}
+  else if(m=c.match(R.addNote)){addNote("",m[1].trim());r="I have saved your note."}
   else if(R.showNotes.test(c)){r=D.notes.length?"You have "+D.notes.length+" notes. "+D.notes.slice(0,5).map((n,i)=>`${i+1}: ${n.title}`).join(". "):"You have no notes."}
   else if(m=c.match(R.search)){const q=m[1].toLowerCase(),h=D.notes.filter(n=>(n.title+n.text).toLowerCase().includes(q));$("#ns").value=q;r=h.length?`Found ${h.length}. `+h.slice(0,3).map(n=>n.title).join(". "):"No notes match "+q+"."}
   else if(m=c.match(R.delNote)){const n=D.notes[num(m[1])];if(n){deleteMemory("notes",n.id);r="Note deleted."}else r="I can't find that note."}
@@ -222,6 +234,50 @@ function handle(raw){
   D.conversations.push({you:raw,jarvis:r,at:new Date().toISOString()});if(D.conversations.length>200)D.conversations.shift();
   saveMemory();say(r);
 }
+const NW={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,fifteen:15,twenty:20,thirty:30,forty:40};
+function parseWhen(s){
+  s=s.replace(/\bat\s+(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/gi,(x,w)=>"at "+NW[w.toLowerCase()]);
+  let m;
+  if(m=s.match(/\bin\s+(\d+|an?|one|two|three|four|five|ten|fifteen|twenty|thirty|forty)\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?)\b/i)){
+    const n=NW[m[1].toLowerCase()]||+m[1],u=m[2].toLowerCase()[0];
+    return{d:new Date(Date.now()+n*(u==="s"?1e3:u==="m"?6e4:36e5)),rest:s.replace(m[0],"").replace(/\s+/g," ").trim()};
+  }
+  const tm=s.match(/\bat\s+(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?/i),tom=/\btomorrow\b/i.test(s);
+  if(!tm&&!tom)return null;
+  let h=9,mi=0,ap="",d=new Date();
+  if(tm){h=+tm[1];mi=+(tm[2]||0);ap=(tm[3]||"").toLowerCase()[0]||"";if(ap==="p"&&h<12)h+=12;if(ap==="a"&&h===12)h=0}
+  d.setHours(h,mi,0,0);
+  if(tom)d.setDate(d.getDate()+1);
+  else if(d<=new Date()){if(!ap&&h<12&&d.getTime()+432e5>Date.now())d=new Date(d.getTime()+432e5);else d.setDate(d.getDate()+1)}
+  return{d,rest:s.replace(tm?tm[0]:"","").replace(/\b(tomorrow|today)\b/gi,"").replace(/\s+/g," ").trim()};
+}
+const fmt=d=>{const t=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});return d.toDateString()===new Date().toDateString()?t:d.toLocaleDateString([],{weekday:"long"})+" at "+t};
+const sortedRem=()=>[...D.reminders].sort((a,b)=>a.done-b.done||new Date(a.at)-new Date(b.at));
+function addReminder(text,d){D.reminders.push({id:uid(),text,at:d.toISOString(),done:false});askPerm();saveMemory()}
+function renderReminders(){
+  const l=sortedRem();
+  $("#rlist").innerHTML=l.length?l.map(r=>`<div class="item ${r.done?"done":""}"><div><span class="t">${esc(r.text)}</span><br><small>${new Date(r.at).toLocaleString([],{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}${r.done?" · done":""}</small></div><button class="b" data-d="${r.id}">Delete</button></div>`).join(""):"<small>No reminders yet. Add one above.</small>";
+  $$("#rlist [data-d]").forEach(b=>b.onclick=()=>deleteMemory("reminders",b.dataset.d));
+}
+$("#radd").onclick=()=>{const t=$("#rt").value.trim(),v=$("#rw").value;if(!t||!v)return;addReminder(t,new Date(v));$("#rt").value=$("#rw").value=""};
+function askPerm(){try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}}
+$("#rperm").onclick=askPerm;
+async function sysNote(t){try{if(!("Notification" in window)||Notification.permission!=="granted")return;const reg=await navigator.serviceWorker.getRegistration();if(reg)reg.showNotification("Jarvis reminder",{body:t,vibrate:[300,150,300]});else new Notification("Jarvis reminder",{body:t})}catch(e){}}
+function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)();[0,.35,.7].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start(a.currentTime+t);o.stop(a.currentTime+t+.2)})}catch(e){}}
+function fire(r){
+  const t=(Date.now()-new Date(r.at)>12e4?"Missed reminder: ":"Reminder: ")+r.text;
+  $("#atxt").textContent=t;$("#alert").style.display="block";
+  if(!muted)beep();if(navigator.vibrate)navigator.vibrate([300,150,300]);
+  sysNote(t);setTimeout(()=>say(t),900);
+}
+function checkReminders(){let ch=false;D.reminders.forEach(r=>{if(!r.done&&new Date(r.at)<=Date.now()){r.done=true;ch=true;fire(r)}});if(ch)saveMemory()}
+setInterval(checkReminders,5000);
+$("#adis").onclick=()=>{$("#alert").style.display="none"};
+let wl=null;
+async function setWake(on){try{if(on&&"wakeLock" in navigator){wl=await navigator.wakeLock.request("screen")}else if(wl){await wl.release();wl=null}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&D.settings.wake)setWake(true)});
+$("#wake").onchange=e=>{D.settings.wake=e.target.checked;saveMemory();setWake(e.target.checked)};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 $("#run").onclick=()=>{const v=$("#cmd").value;if(v.trim()){handle(v);$("#cmd").value=""}};
 $("#cmd").onkeydown=e=>{if(e.key==="Enter")$("#run").click()};
 
